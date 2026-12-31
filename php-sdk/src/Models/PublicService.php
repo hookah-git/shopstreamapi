@@ -15,6 +15,7 @@ final class PublicService
      * @param int|null $maxVotes Только у Slay: максимальное количество голосов.
      * @param string|null $endsAt Только у Slay: дата окончания голосования (ISO 8601).
      * @param list<array{id:string,title:string,category:string,contenders:list<string>}> $nominations Только у Slay: номинации.
+     * @param array{key:string,name:string,variant:string}|null $group Только у TgService: группа вариантов.
      */
     public function __construct(
         public readonly int $id,
@@ -27,6 +28,13 @@ final class PublicService
         public readonly ?int $maxVotes = null,
         public readonly ?string $endsAt = null,
         public readonly array $nominations = [],
+        public readonly ?string $code = null,
+        public readonly ?string $name = null,
+        public readonly ?array $group = null,
+        public readonly ?string $needs = null,
+        public readonly ?string $unit = null,
+        public readonly ?int $minQuantity = null,
+        public readonly ?int $maxQuantity = null,
     ) {
     }
 
@@ -44,6 +52,13 @@ final class PublicService
             maxVotes: isset($d['maxVotes']) ? (int) $d['maxVotes'] : null,
             endsAt: isset($d['endsAt']) ? (string) $d['endsAt'] : null,
             nominations: $d['nominations'] ?? [],
+            code: isset($d['code']) ? (string) $d['code'] : null,
+            name: isset($d['name']) ? (string) $d['name'] : null,
+            group: isset($d['group']) && is_array($d['group']) ? $d['group'] : null,
+            needs: isset($d['needs']) ? (string) $d['needs'] : null,
+            unit: isset($d['unit']) ? (string) $d['unit'] : null,
+            minQuantity: isset($d['minQuantity']) ? (int) $d['minQuantity'] : null,
+            maxQuantity: isset($d['maxQuantity']) ? (int) $d['maxQuantity'] : null,
         );
     }
 }

@@ -514,6 +514,97 @@
         "description": "Заказ комментариев под постом в Telegram. Сумму считает сервер по цене поста и скидкам владельца ключа. Об изменении статуса заказа сообщает callback (webhook): адрес настраивается для ключа в panel/settings, подробности в разделе «Callback (webhook)»."
       }
     },
+    "/orders/tg-services": {
+      "post": {
+        "operationId": "createTgServiceOrder",
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Создать заказ услуги Telegram",
+        "description": "Создаёт заказ на одну из услуг Telegram-поставщика (просмотры, подписчики, реакции, звёзды, нейрокомменты). Код услуги (`service`) и лимиты (`minQuantity`..`maxQuantity`, `needs`) берутся из `GET /services`. Сумму считает сервер по тарифу и скидкам владельца ключа (`PRICE_SOURCE_API`) и списывает с баланса. Бесплатный тест, промокоды и автонакрутка через API недоступны.",
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTgServiceOrderInput"
+              },
+              "examples": {
+                "views": {
+                  "summary": "Просмотры на пост",
+                  "value": {
+                    "service": "prosmotry-telegram",
+                    "link": "https://t.me/example/123",
+                    "quantity": 500
+                  }
+                },
+                "neurocomments": {
+                  "summary": "Нейрокомменты",
+                  "value": {
+                    "service": "neyrokommenty",
+                    "link": "https://t.me/example/123",
+                    "quantity": 10,
+                    "durationMin": 30,
+                    "streamerGender": "female",
+                    "userContext": "Обсуждаем новый стрим и релиз функции на сайте"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Заказ создан",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PublicOrder"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации запроса"
+          },
+          "401": {
+            "description": "Нет ключа или невалидный ключ"
+          },
+          "403": {
+            "description": "Пользователь заблокирован или услуга отключена"
+          },
+          "409": {
+            "description": "Недостаточно средств или бизнес-ограничение"
+          },
+          "429": {
+            "description": "Превышен лимит запросов"
+          },
+          "502": {
+            "description": "Сервис заказов недоступен"
+          }
+        }
+      }
+    },
     "/orders/slay": {
       "post": {
         "operationId": "createSlayOrder",
@@ -844,7 +935,7 @@
   },
   "info": {
     "title": "ShopStream Public API",
-    "description": "Публичный API ShopStream: каталог услуг, баланс, заказы «Живой чат» и «Комментарии» (Telegram). Аутентификация по заголовку x-api-key. Ключ выпускает администратор. Успешные ответы обёрнуты в конверт { success, data }. Ошибки приходят в формате { error, url, statusCode, statusMessage, message, data? }. Версия API — в пути: базовый URL https://shop-stream.ru/api/v1.",
+    "description": "Публичный API StreamShop: каталог услуг, баланс и заказы «Живой чат», «Комментарии» (Telegram), «Премия SLAY» и услуги Telegram (просмотры, подписчики, реакции, звёзды, нейрокомменты). Автонакрутка через API недоступна.",
     "version": "1.0",
     "contact": {}
   },
@@ -1799,6 +1890,125 @@
           "endsAt",
           "nominations"
         ]
+      },
+      "TgServiceOrderParams": {
+        "type": "object",
+        "description": "Параметры заказа услуги Telegram (TgService) в ответе.",
+        "required": [
+          "service",
+          "link",
+          "quantity",
+          "delivered"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "example": "neyrokommenty"
+          },
+          "link": {
+            "type": "string",
+            "example": "https://t.me/example/123"
+          },
+          "quantity": {
+            "type": "integer",
+            "example": 10
+          },
+          "delivered": {
+            "type": "integer",
+            "description": "Количество уже доставленных единиц.",
+            "example": 0
+          },
+          "providerStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "in_progress",
+              "completed",
+              "partial",
+              "failed",
+              "unconfirmed"
+            ],
+            "description": "Детальный статус выполнения у поставщика. unconfirmed — заказ принят, ожидается подтверждение."
+          },
+          "note": {
+            "type": "string",
+            "description": "Необязательное примечание к заказу."
+          },
+          "durationMin": {
+            "type": "integer",
+            "description": "Только для neyrokommenty: время доставки (10..360 мин)."
+          },
+          "userContext": {
+            "type": "string",
+            "description": "Только для neyrokommenty: контекст поста (15..300 символов)."
+          },
+          "streamerGender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "auto"
+            ],
+            "description": "Только для neyrokommenty: пол стримера."
+          }
+        }
+      },
+      "CreateTgServiceOrderInput": {
+        "type": "object",
+        "description": "Заказ услуги Telegram (просмотры, подписчики, реакции, звёзды, нейрокомменты). Автонакрутка через API недоступна. Сумму считает сервер по тарифу и скидкам владельца ключа (source = PRICE_SOURCE_API).",
+        "required": [
+          "service",
+          "link",
+          "quantity"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Код услуги из GET /services (поле code).",
+            "example": "prosmotry-telegram"
+          },
+          "link": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Ссылка на пост, канал или @username (в зависимости от поля needs услуги).",
+            "example": "https://t.me/example/123"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Количество в пределах minQuantity..maxQuantity из GET /services.",
+            "example": 500
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Произвольное примечание (необязательно)."
+          },
+          "durationMin": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 360,
+            "description": "Только для neyrokommenty: распределение доставки в минутах (10..360)."
+          },
+          "userContext": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 300,
+            "description": "Только для neyrokommenty: контекст поста для ИИ (15..300 символов)."
+          },
+          "streamerGender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "auto"
+            ],
+            "description": "Только для neyrokommenty: пол стримера (male, female или auto)."
+          }
+        }
       }
     }
   }

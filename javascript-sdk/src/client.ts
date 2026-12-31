@@ -5,6 +5,7 @@ import type {
   CreateChatOrderInput,
   CreateCommentOrderInput,
   CreateSlayOrderInput,
+  CreateTgServiceOrderInput,
   PublicBalance,
   PublicOrder,
   PublicServiceList,
@@ -84,6 +85,14 @@ export class ShopStreamClient {
    */
   createCommentOrder(input: CreateCommentOrderInput): Promise<PublicOrder> {
     return this.request<PublicOrder>('POST', '/orders/comments', input);
+  }
+
+  /**
+   * `POST /orders/tg-services` — создать заказ услуги Telegram (просмотры, подписчики, реакции, звёзды, нейрокомменты).
+   * Сумма считается сервером по тарифу и скидкам владельца ключа.
+   */
+  createTgServiceOrder(input: CreateTgServiceOrderInput): Promise<PublicOrder> {
+    return this.request<PublicOrder>('POST', '/orders/tg-services', input);
   }
 
   /**

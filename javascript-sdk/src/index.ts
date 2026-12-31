@@ -10,6 +10,7 @@ export type {
   CreateChatOrderInput,
   CreateCommentOrderInput,
   CreateSlayOrderInput,
+  CreateTgServiceOrderInput,
   OrderStatus,
   Platform,
   PublicBalance,
@@ -20,4 +21,5 @@ export type {
   ServiceLevel,
   ServiceType,
   SlayOrderParams,
+  TgServiceOrderParams,
 } from './types.js';

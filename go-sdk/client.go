@@ -93,6 +93,16 @@ func (c *Client) CreateCommentOrder(ctx context.Context, in CreateCommentOrderIn
 	return &out, nil
 }
 
+// CreateTgServiceOrder — POST /orders/tg-services: заказ услуги Telegram
+// (просмотры, подписчики, реакции, звёзды, нейрокомменты). Сумму считает сервер.
+func (c *Client) CreateTgServiceOrder(ctx context.Context, in CreateTgServiceOrderInput) (*PublicOrder, error) {
+	var out PublicOrder
+	if err := c.do(ctx, http.MethodPost, "/orders/tg-services", in, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // CreateSlayOrder — POST /orders/slay: заказ «Премия SLAY», выбор номинации,
 // участника и количества голосов. Сумму считает сервер.
 func (c *Client) CreateSlayOrder(ctx context.Context, in CreateSlayOrderInput) (*PublicOrder, error) {

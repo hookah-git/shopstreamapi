@@ -24,7 +24,7 @@ function responsesOf(operationId) {
 
 # StreamShop Public API {#top}
 
-Публичный API для внешних клиентов: каталог услуг, баланс и заказы «Живой чат», «Комментарии» (Telegram) и «Премия SLAY».
+Публичный API для внешних клиентов: каталог услуг, баланс и заказы «Живой чат», «Комментарии» (Telegram), услуги Telegram (просмотры, подписчики, реакции, звёзды, нейрокомменты) и «Премия SLAY». Автонакрутка через API недоступна.
 Аутентификация по заголовку `x-api-key`, успешные ответы — в конверте `{ success, data }`.
 Об изменении статуса заказа сообщает [callback (webhook)](#webhooks): адрес для ключа настраивается
 в панели (`panel/settings`).
@@ -133,11 +133,23 @@ x-api-key: <ключ>
 после его перезапуска теряется, поэтому для надёжности периодически сверяйтесь через
 `GET /orders/{id}`.
 
+#### Статусы в webhook для услуг Telegram (`TgService`)
+
+Заказы `TgService` после создания сразу переходят в `InProgress` (либо `Completed`). Далее при
+синхронизации с поставщиком могут приходить события `order.status_changed` со статусами:
+
+| `status` | `params.providerStatus` | Значение |
+|----------|-------------------------|----------|
+| `InProgress` | `pending` / `in_progress` / `unconfirmed` | Заказ принят и выполняется (прогресс — в `params.delivered`). `unconfirmed` — ожидается подтверждение поставщика. |
+| `InProgress` | `partial` | Поставщик выполнил заказ частично; итоговое решение по возврату принимает администратор. |
+| `Completed` | `completed` | Заказ успешно выполнен. |
+| `Cancelled` | `failed` | Поставщик не выполнил заказ (или не подтвердил в течение 15 мин) — полная сумма автоматически возвращена на баланс. |
+
 ## Перечисления {#enums}
 
-- **Platform:** `Twitch` · `Kick` · `Youtube` · `Wtv` · `Vkplay` · `Telegram` · `Slay` — `Telegram` у услуги `Comment`, `Slay` у услуги `Slay`
-- **ServiceType:** `Follow` · `Chat` · `Viewer` · `Comment` · `View` · `Slay` — в `GET /services` и при создании заказов доступны
-  `Chat` (`POST /orders`), `Comment` (`POST /orders/comments`) и `Slay` (`POST /orders/slay`)
+- **Platform:** `Twitch` · `Kick` · `Youtube` · `Wtv` · `Vkplay` · `Telegram` · `Slay` — `Telegram` у услуг `Comment` и `TgService`, `Slay` у услуги `Slay`
+- **ServiceType:** `Follow` · `Chat` · `Viewer` · `Comment` · `TgService` · `View` · `Slay` — в `GET /services` и при создании заказов доступны
+  `Chat` (`POST /orders`), `Comment` (`POST /orders/comments`), `TgService` (`POST /orders/tg-services`) и `Slay` (`POST /orders/slay`). Автонакрутка в API не выводится.
 - **OrderStatus:** `Searching` · `Accepted` · `InProgress` · `Paused` · `Cancelled` · `Completed`
 
 <div class="op-card op-grid">
@@ -267,6 +279,42 @@ API нельзя: цены подписок отдаются только для
 <div class="op-card op-grid">
 <div class="op-col">
 
+## Создать заказ услуги Telegram {#op-createTgServiceOrder}
+
+Заказ на услуги Telegram (просмотры, подписчики, реакции, звёзды, нейрокомменты).
+Актуальный список кодов услуг (`code`), лимитов (`minQuantity`..`maxQuantity`), типа цели (`needs`:
+`post`, `channel` или `username`), групп вариантов и цен (`cost.price` — за 1000 ед., `cost.perUnit` — за 1 ед.)
+отдаётся в `GET /services` (тип `TgService`).
+
+- Скидки из профиля пользователя (персональная скидка, фиксированная цена за единицу, накопительная
+  скидка) автоматически учитываются как при выдаче цен в `GET /services` (если для ключа включена
+  настройка `showDiscountedPrices`), так и при расчёте и списании заказа.
+- Для `neyrokommenty` доступны дополнительные необязательные поля:
+  - `durationMin` — время распределения доставки в минутах (`10..360`);
+  - `userContext` — контекст поста для ИИ (`15..300` символов);
+  - `streamerGender` — пол стримера: `male` (мужской), `female` (женский), `auto` (без явного указания).
+- Автонакрутка, промокоды и бесплатный тест через API недоступны.
+- Статусы заказа и прогресс (`delivered`, `providerStatus`) приходят на [callback (webhook)](#webhooks).
+
+<OAOperation operationId="createTgServiceOrder" />
+
+</div>
+<div class="op-col">
+<ClientOnly>
+<OAOperationContext operationId="createTgServiceOrder" :openapi="openapi">
+
+<OAResponses operationId="createTgServiceOrder" :responses="responsesOf('createTgServiceOrder')" />
+
+<OACodeSamples operationId="createTgServiceOrder" />
+
+</OAOperationContext>
+</ClientOnly>
+</div>
+</div>
+
+<div class="op-card op-grid">
+<div class="op-col">
+
 ## Создать заказ «Премия SLAY» {#op-createSlayOrder}
 
 Заказ накрутки голосов в номинациях «Премия SLAY». Выберите номинацию (`nominationId`), участника (`contender` — обязателен, если для выбранной номинации в каталоге задан список претендентов) и количество голосов (`votes` в пределах `minVotes`..`maxVotes`). Категорию (`category`: `streamers` или `nominations`) указывать необязательно — сервер определяет её автоматически по номинации.
@@ -344,6 +392,15 @@ const commentOrder = await client.createCommentOrder({
   postUrl: 'https://t.me/channel/123',
 });
 
+// Услуги Telegram: просмотры / нейрокомменты
+const tgOrder = await client.createTgServiceOrder({
+  service: 'neyrokommenty',
+  link: 'https://t.me/example/123',
+  quantity: 10,
+  durationMin: 30,
+  streamerGender: 'female',
+});
+
 // Премия SLAY: выбор номинации, участника и количества голосов
 const slayOrder = await client.createSlayOrder({
   nominationId: 'slay-king',
@@ -353,7 +410,7 @@ const slayOrder = await client.createSlayOrder({
 ```
 
 ```python [Python]
-from shopstream import ShopStreamClient, CreateChatOrderInput, CreateCommentOrderInput, CreateSlayOrderInput, Platform
+from shopstream import ShopStreamClient, CreateChatOrderInput, CreateCommentOrderInput, CreateTgServiceOrderInput, CreateSlayOrderInput, Platform
 
 client = ShopStreamClient(
     api_key="sk_live_...",
@@ -379,6 +436,17 @@ comment_order = client.create_comment_order(
     CreateCommentOrderInput(post_url="https://t.me/channel/123")
 )
 
+# Услуги Telegram: просмотры / нейрокомменты
+tg_order = client.create_tg_service_order(
+    CreateTgServiceOrderInput(
+        service="neyrokommenty",
+        link="https://t.me/example/123",
+        quantity=10,
+        duration_min=30,
+        streamer_gender="female",
+    )
+)
+
 # Премия SLAY: выбор номинации, участника и количества голосов
 slay_order = client.create_slay_order(
     CreateSlayOrderInput(nomination_id="slay-king", contender="Bratishkin", votes=100)
@@ -389,6 +457,7 @@ slay_order = client.create_slay_order(
 use ShopStream\Client;
 use ShopStream\CreateChatOrderInput;
 use ShopStream\CreateCommentOrderInput;
+use ShopStream\CreateTgServiceOrderInput;
 use ShopStream\CreateSlayOrderInput;
 use ShopStream\Enums\Platform;
 
@@ -409,6 +478,15 @@ $fetched = $client->getOrder($order->id);
 // Комментарии (Telegram): пост уже вышел
 $commentOrder = $client->createCommentOrder(new CreateCommentOrderInput(
     postUrl: 'https://t.me/channel/123',
+));
+
+// Услуги Telegram: просмотры / нейрокомменты
+$tgOrder = $client->createTgServiceOrder(new CreateTgServiceOrderInput(
+    service: 'neyrokommenty',
+    link: 'https://t.me/example/123',
+    quantity: 10,
+    durationMin: 30,
+    streamerGender: 'female',
 ));
 
 // Премия SLAY: выбор номинации, участника и количества голосов
@@ -444,6 +522,17 @@ fetched, _ := client.GetOrder(ctx, order.ID)
 postURL := "https://t.me/channel/123"
 commentOrder, _ := client.CreateCommentOrder(ctx, shopstream.CreateCommentOrderInput{PostURL: &postURL})
 
+// Услуги Telegram: просмотры / нейрокомменты
+durationMin := 30
+gender := "female"
+tgOrder, _ := client.CreateTgServiceOrder(ctx, shopstream.CreateTgServiceOrderInput{
+    Service:        "neyrokommenty",
+    Link:           "https://t.me/example/123",
+    Quantity:       10,
+    DurationMin:    &durationMin,
+    StreamerGender: &gender,
+})
+
 // Премия SLAY: выбор номинации, участника и количества голосов
 contender := "Bratishkin"
 slayOrder, _ := client.CreateSlayOrder(ctx, shopstream.CreateSlayOrderInput{
@@ -461,6 +550,7 @@ slayOrder, _ := client.CreateSlayOrder(ctx, shopstream.CreateSlayOrderInput{
 | `getBalance()` | `GET /balance` |
 | `createChatOrder(...)` | `POST /orders` |
 | `createCommentOrder(...)` | `POST /orders/comments` |
+| `createTgServiceOrder(...)` | `POST /orders/tg-services` |
 | `createSlayOrder(...)` | `POST /orders/slay` |
 | `getOrder(id)` | `GET /orders/{id}` |
 

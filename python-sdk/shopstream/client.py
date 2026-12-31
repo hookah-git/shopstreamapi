@@ -13,6 +13,7 @@ from .models import (
     CreateChatOrderInput,
     CreateCommentOrderInput,
     CreateSlayOrderInput,
+    CreateTgServiceOrderInput,
     PublicBalance,
     PublicOrder,
     PublicServiceList,
@@ -80,6 +81,18 @@ class ShopStreamClient:
         """
         body = order.to_dict() if isinstance(order, CreateCommentOrderInput) else dict(order)
         return PublicOrder.from_dict(self._request("POST", "/orders/comments", body))
+
+    def create_tg_service_order(
+        self,
+        order: Union["CreateTgServiceOrderInput", Dict[str, Any]],
+    ) -> PublicOrder:
+        """``POST /orders/tg-services`` — создать заказ услуги Telegram.
+
+        Просмотры, подписчики, реакции, звёзды, нейрокомменты. Сумму считает сервер
+        по тарифу и скидкам владельца ключа.
+        """
+        body = order.to_dict() if isinstance(order, CreateTgServiceOrderInput) else dict(order)
+        return PublicOrder.from_dict(self._request("POST", "/orders/tg-services", body))
 
     def create_slay_order(
         self,

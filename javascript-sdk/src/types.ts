@@ -8,8 +8,8 @@ export type Platform =
   | 'Telegram'
   | 'Slay';
 
-/** Типы услуг. Заказы через API: `Chat` (`POST /orders`), `Comment` (`POST /orders/comments`) и `Slay` (`POST /orders/slay`). */
-export type ServiceType = 'Follow' | 'Chat' | 'Viewer' | 'Comment' | 'View' | 'Slay';
+/** Типы услуг. Заказы через API: `Chat` (`POST /orders`), `Comment` (`POST /orders/comments`), `TgService` (`POST /orders/tg-services`) и `Slay` (`POST /orders/slay`). */
+export type ServiceType = 'Follow' | 'Chat' | 'Viewer' | 'Comment' | 'TgService' | 'View' | 'Slay';
 
 /** Статусы заказа. */
 export type OrderStatus =
@@ -28,9 +28,23 @@ export interface PublicService {
   type: ServiceType;
   /**
    * Тариф: `price` — цена со всеми скидками пользователя (₽). У `Chat` — цена часа чата на русском
-   * (для другого языка ×2), у `Comment` — цена одного поста.
+   * (для другого языка ×2), у `Comment` — цена одного поста, у `TgService` — цена за 1000 единиц (`perUnit` — за 1 ед.).
    */
-  cost: { price: number };
+  cost: { price: number; perUnit?: number };
+  /** Только у `TgService`: код услуги (передаётся в `service` при создании заказа). */
+  code?: string;
+  /** Только у `TgService`: отображаемое название услуги. */
+  name?: string;
+  /** Только у `TgService`: группа вариантов (например, подписчики Микс/СНГ или реакции). */
+  group?: { key: string; name: string; variant: string };
+  /** Только у `TgService`: тип ссылки (`post`, `channel` или `username`). */
+  needs?: 'post' | 'channel' | 'username';
+  /** Только у `TgService`: единица измерения услуги. */
+  unit?: string;
+  /** Только у `TgService`: минимальное количество. */
+  minQuantity?: number;
+  /** Только у `TgService`: максимальное количество. */
+  maxQuantity?: number;
   /** Только у `Chat`: доплата к итогу заказа за уровень (1, 2, 3), добавляется после скидок. */
   levels?: ServiceLevel[];
   /** Только у `Comment`: цены подписок (только для вывода, оформить подписку через API нельзя). */
@@ -89,8 +103,13 @@ export interface PublicOrder {
   platform: Platform;
   type: ServiceType;
   status: OrderStatus;
-  /** Для `Chat` — {@link ChatOrderParams}, для `Comment` — {@link CommentOrderParams}, для `Slay` — {@link SlayOrderParams}, для остальных — как сохранены в заказе. */
-  params: ChatOrderParams | CommentOrderParams | SlayOrderParams | Record<string, unknown>;
+  /** Для `Chat` — {@link ChatOrderParams}, для `Comment` — {@link CommentOrderParams}, для `TgService` — {@link TgServiceOrderParams}, для `Slay` — {@link SlayOrderParams}, для остальных — как сохранены в заказе. */
+  params:
+    | ChatOrderParams
+    | CommentOrderParams
+    | TgServiceOrderParams
+    | SlayOrderParams
+    | Record<string, unknown>;
   /** Списанная сумма (строка-Decimal). */
   amount: string;
   /** ISO 8601, UTC. */
@@ -169,6 +188,37 @@ export type CreateCommentOrderInput =
       comment?: string;
       postUrl?: never;
     };
+
+/** Параметры заказа услуги Telegram (`TgService`) в ответе. */
+export interface TgServiceOrderParams {
+  service: string;
+  link: string;
+  quantity: number;
+  delivered: number;
+  providerStatus?: 'pending' | 'in_progress' | 'completed' | 'partial' | 'failed' | 'unconfirmed';
+  note?: string;
+  durationMin?: number;
+  userContext?: string;
+  streamerGender?: 'male' | 'female' | 'auto';
+}
+
+/** Тело `POST /orders/tg-services` — заказ услуги Telegram. */
+export interface CreateTgServiceOrderInput {
+  /** Код услуги из `GET /services` (поле `code`). */
+  service: string;
+  /** Ссылка на пост, канал или username (см. `needs`). */
+  link: string;
+  /** Количество в пределах `minQuantity`..`maxQuantity`. */
+  quantity: number;
+  /** Примечание (до 500 символов). */
+  note?: string;
+  /** Только для `neyrokommenty`: время доставки (10..360 мин). */
+  durationMin?: number;
+  /** Только для `neyrokommenty`: контекст поста (15..300 символов). */
+  userContext?: string;
+  /** Только для `neyrokommenty`: пол стримера (`male`, `female`, `auto`). */
+  streamerGender?: 'male' | 'female' | 'auto';
+}
 
 /**
  * Тело `POST /orders/slay` — заказ «Премия SLAY».

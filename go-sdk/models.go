@@ -20,8 +20,9 @@ const (
 	ServiceTypeFollow  ServiceType = "Follow"
 	ServiceTypeChat    ServiceType = "Chat"
 	ServiceTypeViewer  ServiceType = "Viewer"
-	ServiceTypeComment ServiceType = "Comment"
-	ServiceTypeSlay    ServiceType = "Slay"
+	ServiceTypeComment   ServiceType = "Comment"
+	ServiceTypeTgService ServiceType = "TgService"
+	ServiceTypeSlay      ServiceType = "Slay"
 )
 
 // OrderStatus — статус заказа.
@@ -74,6 +75,14 @@ type PublicService struct {
 	MaxVotes    *int                   `json:"maxVotes,omitempty"`
 	EndsAt      *string                `json:"endsAt,omitempty"`
 	Nominations []PublicSlayNomination `json:"nominations,omitempty"`
+	// Только у TgService:
+	Code        *string           `json:"code,omitempty"`
+	Name        *string           `json:"name,omitempty"`
+	Group       map[string]string `json:"group,omitempty"`
+	Needs       *string           `json:"needs,omitempty"`
+	Unit        *string           `json:"unit,omitempty"`
+	MinQuantity *int              `json:"minQuantity,omitempty"`
+	MaxQuantity *int              `json:"maxQuantity,omitempty"`
 }
 
 // PublicServiceList — ответ GET /services.
@@ -107,6 +116,20 @@ type CreateCommentOrderInput struct {
 	ChannelURL *string `json:"channelUrl,omitempty"` // канал запланированного поста
 	StartAt    *string `json:"startAt,omitempty"`    // ISO 8601 с зоной: Z или смещение
 	Comment    *string `json:"comment,omitempty"`    // до 1000 символов
+}
+
+// CreateTgServiceOrderInput — тело POST /orders/tg-services (услуги Telegram).
+//
+// Просмотры, подписчики, реакции, звёзды, нейрокомменты. Сумму считает сервер по тарифу
+// и скидкам владельца ключа.
+type CreateTgServiceOrderInput struct {
+	Service        string  `json:"service"`
+	Link           string  `json:"link"`
+	Quantity       int     `json:"quantity"`
+	Note           *string `json:"note,omitempty"`
+	DurationMin    *int    `json:"durationMin,omitempty"`    // neyrokommenty: 10..360
+	UserContext    *string `json:"userContext,omitempty"`    // neyrokommenty: 15..300 символов
+	StreamerGender *string `json:"streamerGender,omitempty"` // neyrokommenty: "male" | "female" | "auto"
 }
 
 // CreateSlayOrderInput — тело POST /orders/slay (заказ «Премия SLAY»).

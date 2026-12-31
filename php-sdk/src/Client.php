@@ -77,6 +77,19 @@ final class Client
     }
 
     /**
+     * POST /orders/tg-services — создать заказ услуги Telegram (просмотры, подписчики, реакции, звёзды, нейрокомменты).
+     * Сумму считает сервер по тарифу и скидкам владельца ключа.
+     *
+     * @param CreateTgServiceOrderInput|array<string,mixed> $order
+     */
+    public function createTgServiceOrder(CreateTgServiceOrderInput|array $order): PublicOrder
+    {
+        $body = $order instanceof CreateTgServiceOrderInput ? $order->toArray() : $order;
+
+        return PublicOrder::fromArray($this->request('POST', '/orders/tg-services', $body));
+    }
+
+    /**
      * POST /orders/slay — создать заказ «Премия SLAY»: выбор номинации, участника и кол-ва голосов.
      * Сумму считает сервер по тарифу.
      *

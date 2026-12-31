@@ -26,6 +26,7 @@ class ServiceType(str, Enum):
     CHAT = "Chat"
     VIEWER = "Viewer"
     COMMENT = "Comment"
+    TG_SERVICE = "TgService"
     SLAY = "Slay"
 
 
@@ -99,6 +100,39 @@ class CreateCommentOrderInput:
 
 
 @dataclass
+class CreateTgServiceOrderInput:
+    """Тело ``POST /orders/tg-services`` — заказ услуги Telegram.
+
+    Просмотры, подписчики, реакции, звёзды, нейрокомменты. Сумму считает сервер
+    по тарифу и скидкам владельца ключа.
+    """
+
+    service: str
+    link: str
+    quantity: int
+    note: Optional[str] = None
+    duration_min: Optional[int] = None  # neyrokommenty: 10..360
+    user_context: Optional[str] = None  # neyrokommenty: 15..300 символов
+    streamer_gender: Optional[str] = None  # neyrokommenty: "male" | "female" | "auto"
+
+    def to_dict(self) -> Dict[str, Any]:
+        body: Dict[str, Any] = {
+            "service": self.service,
+            "link": self.link,
+            "quantity": self.quantity,
+        }
+        if self.note is not None:
+            body["note"] = self.note
+        if self.duration_min is not None:
+            body["durationMin"] = self.duration_min
+        if self.user_context is not None:
+            body["userContext"] = self.user_context
+        if self.streamer_gender is not None:
+            body["streamerGender"] = self.streamer_gender
+        return body
+
+
+@dataclass
 class CreateSlayOrderInput:
     """Тело ``POST /orders/slay`` — заказ «Премия SLAY».
 
@@ -146,6 +180,14 @@ class PublicService:
     ends_at: Optional[str] = None
     #: Только у ``Slay``: список доступных номинаций с участниками.
     nominations: List[Dict[str, Any]] = field(default_factory=list)
+    #: Только у ``TgService``: поля услуги Telegram.
+    code: Optional[str] = None
+    name: Optional[str] = None
+    group: Optional[Dict[str, Any]] = None
+    needs: Optional[str] = None
+    unit: Optional[str] = None
+    min_quantity: Optional[int] = None
+    max_quantity: Optional[int] = None
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "PublicService":
@@ -160,6 +202,13 @@ class PublicService:
             max_votes=d.get("maxVotes"),
             ends_at=d.get("endsAt"),
             nominations=d.get("nominations", []),
+            code=d.get("code"),
+            name=d.get("name"),
+            group=d.get("group"),
+            needs=d.get("needs"),
+            unit=d.get("unit"),
+            min_quantity=d.get("minQuantity"),
+            max_quantity=d.get("maxQuantity"),
         )
 
 
