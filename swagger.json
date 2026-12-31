@@ -517,14 +517,15 @@
     "/orders/tg-services": {
       "post": {
         "operationId": "createTgServiceOrder",
+        "parameters": [],
         "tags": [
-          "Orders"
+          "Public API"
         ],
         "summary": "Создать заказ услуги Telegram",
-        "description": "Создаёт заказ на одну из услуг Telegram-поставщика (просмотры, подписчики, реакции, звёзды, нейрокомменты). Код услуги (`service`) и лимиты (`minQuantity`..`maxQuantity`, `needs`) берутся из `GET /services`. Сумму считает сервер по тарифу и скидкам владельца ключа (`PRICE_SOURCE_API`) и списывает с баланса. Бесплатный тест, промокоды и автонакрутка через API недоступны.",
+        "description": "Создаёт заказ на одну из услуг Telegram-поставщика (просмотры, подписчики, реакции, звёзды, нейрокомменты). Код услуги (service) и лимиты (minQuantity..maxQuantity, needs) берутся из GET /services. Сумму считает сервер по тарифу и скидкам владельца ключа (PRICE_SOURCE_API) и списывает с баланса. Бесплатный тест, промокоды и автонакрутка через API недоступны.",
         "security": [
           {
-            "ApiKeyAuth": []
+            "apiKey": []
           }
         ],
         "requestBody": {
@@ -532,15 +533,39 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateTgServiceOrderInput"
+                "$ref": "#/components/schemas/PublicCreateTgServiceOrderDto"
               },
               "examples": {
                 "views": {
-                  "summary": "Просмотры на пост",
+                  "summary": "Просмотры",
                   "value": {
                     "service": "prosmotry-telegram",
                     "link": "https://t.me/example/123",
                     "quantity": 500
+                  }
+                },
+                "subscribers": {
+                  "summary": "Подписчики",
+                  "value": {
+                    "service": "miks-podpischiki-garantiya-90-dney",
+                    "link": "https://t.me/example",
+                    "quantity": 100
+                  }
+                },
+                "reactions": {
+                  "summary": "Реакции",
+                  "value": {
+                    "service": "reakciya-2",
+                    "link": "https://t.me/example/123",
+                    "quantity": 50
+                  }
+                },
+                "stars": {
+                  "summary": "Звёзды",
+                  "value": {
+                    "service": "platnye-reakcii-zvezdy",
+                    "link": "https://t.me/example/123",
+                    "quantity": 15
                   }
                 },
                 "neurocomments": {
@@ -560,24 +585,136 @@
         },
         "responses": {
           "200": {
-            "description": "Заказ создан",
+            "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "example": true
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PublicOrder"
+                      "$ref": "#/components/schemas/PublicTgServiceOrderDto"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                },
+                "examples": {
+                  "views": {
+                    "summary": "Просмотры",
+                    "value": {
+                      "success": true,
+                      "data": {
+                        "id": "3f1a9c2e4b7d4a109c1e2b6f5a8d0e11",
+                        "platform": "Telegram",
+                        "type": "TgService",
+                        "status": "InProgress",
+                        "params": {
+                          "service": "prosmotry-telegram",
+                          "link": "https://t.me/example/123",
+                          "quantity": 500,
+                          "delivered": 0,
+                          "providerStatus": "pending"
+                        },
+                        "amount": "1.12",
+                        "createdAt": "2026-12-31T00:00:00.000Z",
+                        "updatedAt": "2026-12-31T00:00:00.000Z"
+                      }
+                    }
+                  },
+                  "subscribers": {
+                    "summary": "Подписчики",
+                    "value": {
+                      "success": true,
+                      "data": {
+                        "id": "4a2b8d1f5e9c4b22a1d3e4f5a6b7c8d9",
+                        "platform": "Telegram",
+                        "type": "TgService",
+                        "status": "InProgress",
+                        "params": {
+                          "service": "miks-podpischiki-garantiya-90-dney",
+                          "link": "https://t.me/example",
+                          "quantity": 100,
+                          "delivered": 0,
+                          "providerStatus": "pending"
+                        },
+                        "amount": "18.50",
+                        "createdAt": "2026-12-31T00:00:00.000Z",
+                        "updatedAt": "2026-12-31T00:00:00.000Z"
+                      }
+                    }
+                  },
+                  "reactions": {
+                    "summary": "Реакции",
+                    "value": {
+                      "success": true,
+                      "data": {
+                        "id": "5b3c9e2a6f0d4c33b2e4f5a6b7c8d9e0",
+                        "platform": "Telegram",
+                        "type": "TgService",
+                        "status": "InProgress",
+                        "params": {
+                          "service": "reakciya-2",
+                          "link": "https://t.me/example/123",
+                          "quantity": 50,
+                          "delivered": 0,
+                          "providerStatus": "pending"
+                        },
+                        "amount": "2.40",
+                        "createdAt": "2026-12-31T00:00:00.000Z",
+                        "updatedAt": "2026-12-31T00:00:00.000Z"
+                      }
+                    }
+                  },
+                  "stars": {
+                    "summary": "Звёзды",
+                    "value": {
+                      "success": true,
+                      "data": {
+                        "id": "6c4d0f3b7a1e4d44c3f5a6b7c8d9e0f1",
+                        "platform": "Telegram",
+                        "type": "TgService",
+                        "status": "InProgress",
+                        "params": {
+                          "service": "platnye-reakcii-zvezdy",
+                          "link": "https://t.me/example/123",
+                          "quantity": 15,
+                          "delivered": 0,
+                          "providerStatus": "pending"
+                        },
+                        "amount": "32.00",
+                        "createdAt": "2026-12-31T00:00:00.000Z",
+                        "updatedAt": "2026-12-31T00:00:00.000Z"
+                      }
+                    }
+                  },
+                  "neurocomments": {
+                    "summary": "Нейрокомменты",
+                    "value": {
+                      "success": true,
+                      "data": {
+                        "id": "7c2b1a9e4d3f4c88b0a19d4e2f7a1c30",
+                        "platform": "Telegram",
+                        "type": "TgService",
+                        "status": "InProgress",
+                        "params": {
+                          "service": "neyrokommenty",
+                          "link": "https://t.me/example/123",
+                          "quantity": 10,
+                          "delivered": 0,
+                          "providerStatus": "pending",
+                          "durationMin": 30,
+                          "streamerGender": "female",
+                          "userContext": "Обсуждаем новый стрим и релиз функции на сайте"
+                        },
+                        "amount": "15.00",
+                        "createdAt": "2026-12-31T00:00:00.000Z",
+                        "updatedAt": "2026-12-31T00:00:00.000Z"
+                      }
                     }
                   }
                 }
@@ -585,22 +722,64 @@
             }
           },
           "400": {
-            "description": "Ошибка валидации запроса"
+            "description": "Ошибка валидации запроса или некорректная ссылка / количество",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicErrorDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Нет ключа или невалидный ключ"
+            "description": "Нет ключа, ключ недействителен или истёк",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicErrorDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Пользователь заблокирован или услуга отключена"
+            "description": "Пользователь заблокирован или услуга отключена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicErrorDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Недостаточно средств или бизнес-ограничение"
+            "description": "Бизнес-ограничение: недостаточно средств (insufficient balance) или заказ уже выполняется по этой ссылке",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicErrorDto"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Превышен лимит запросов"
+            "description": "Превышен лимит запросов (60 в минуту на ключ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicErrorDto"
+                }
+              }
+            }
           },
           "502": {
-            "description": "Сервис заказов недоступен"
+            "description": "Сервис заказов или поставщик недоступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicErrorDto"
+                }
+              }
+            }
           }
         }
       }
@@ -749,6 +928,9 @@
                         },
                         {
                           "$ref": "#/components/schemas/PublicSlayOrderDto"
+                        },
+                        {
+                          "$ref": "#/components/schemas/PublicTgServiceOrderDto"
                         }
                       ],
                       "discriminator": {
@@ -759,7 +941,8 @@
                           "Follow": "#/components/schemas/PublicOtherOrderDto",
                           "Viewer": "#/components/schemas/PublicOtherOrderDto",
                           "View": "#/components/schemas/PublicOtherOrderDto",
-                          "Slay": "#/components/schemas/PublicSlayOrderDto"
+                          "Slay": "#/components/schemas/PublicSlayOrderDto",
+                          "TgService": "#/components/schemas/PublicTgServiceOrderDto"
                         }
                       }
                     }
@@ -960,7 +1143,7 @@
         "properties": {
           "services": {
             "type": "array",
-            "description": "Услуги, доступные владельцу ключа. Форма элемента зависит от type: Chat — с levels, Comment — с subscriptions, Slay — с nominations",
+            "description": "Услуги, доступные владельцу ключа. Форма элемента зависит от type: Chat — с levels, Comment — с subscriptions, TgService — с code/needs/minQuantity/maxQuantity, Slay — с nominations",
             "items": {
               "oneOf": [
                 {
@@ -971,6 +1154,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/PublicSlayServiceDto"
+                },
+                {
+                  "$ref": "#/components/schemas/PublicTgServiceDto"
                 }
               ],
               "discriminator": {
@@ -978,7 +1164,8 @@
                 "mapping": {
                   "Chat": "#/components/schemas/PublicChatServiceDto",
                   "Comment": "#/components/schemas/PublicCommentServiceDto",
-                  "Slay": "#/components/schemas/PublicSlayServiceDto"
+                  "Slay": "#/components/schemas/PublicSlayServiceDto",
+                  "TgService": "#/components/schemas/PublicTgServiceDto"
                 }
               }
             }
@@ -1891,9 +2078,183 @@
           "nominations"
         ]
       },
-      "TgServiceOrderParams": {
+      "PublicTgServiceGroupDto": {
         "type": "object",
-        "description": "Параметры заказа услуги Telegram (TgService) в ответе.",
+        "description": "Группа вариантов услуги Telegram (например, подписчики Микс/СНГ или реакции).",
+        "required": [
+          "key",
+          "name",
+          "variant"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "mix-subscribers"
+          },
+          "name": {
+            "type": "string",
+            "example": "Подписчики (Микс)"
+          },
+          "variant": {
+            "type": "string",
+            "example": "Гарантия 30 дней"
+          }
+        }
+      },
+      "PublicTgServiceDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "platform",
+          "type",
+          "code",
+          "name",
+          "needs",
+          "unit",
+          "minQuantity",
+          "maxQuantity",
+          "cost"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Идентификатор услуги",
+            "example": 42
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "Telegram"
+            ],
+            "example": "Telegram"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TgService"
+            ],
+            "example": "TgService"
+          },
+          "code": {
+            "type": "string",
+            "description": "Код услуги для поля service в POST /orders/tg-services",
+            "example": "prosmotry-telegram"
+          },
+          "name": {
+            "type": "string",
+            "description": "Отображаемое название услуги",
+            "example": "Просмотры"
+          },
+          "group": {
+            "$ref": "#/components/schemas/PublicTgServiceGroupDto"
+          },
+          "needs": {
+            "type": "string",
+            "enum": [
+              "post",
+              "channel",
+              "username"
+            ],
+            "description": "Тип ссылки, которую ожидает услуга",
+            "example": "post"
+          },
+          "unit": {
+            "type": "string",
+            "description": "Единица измерения услуги",
+            "example": "шт"
+          },
+          "minQuantity": {
+            "type": "integer",
+            "description": "Минимальное количество",
+            "example": 10
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "description": "Максимальное количество",
+            "example": 100000
+          },
+          "cost": {
+            "type": "object",
+            "required": [
+              "price",
+              "perUnit"
+            ],
+            "properties": {
+              "price": {
+                "type": "number",
+                "description": "Цена за 1000 единиц (₽), со скидками владельца ключа или базовая",
+                "example": 2.24
+              },
+              "perUnit": {
+                "type": "number",
+                "description": "Цена за 1 единицу (₽)",
+                "example": 0.00224
+              }
+            }
+          }
+        }
+      },
+      "PublicCreateTgServiceOrderDto": {
+        "type": "object",
+        "description": "Заказ услуги Telegram (просмотры, подписчики, реакции, звёзды, нейрокомменты). Автонакрутка, промокоды и бесплатный тест через API недоступны.",
+        "required": [
+          "service",
+          "link",
+          "quantity"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Код услуги из GET /services (поле code)",
+            "example": "prosmotry-telegram"
+          },
+          "link": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Ссылка на пост, канал или @username (в зависимости от поля needs услуги)",
+            "example": "https://t.me/example/123"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Количество в пределах minQuantity..maxQuantity из GET /services",
+            "example": 500
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Произвольное примечание к заказу (необязательно)"
+          },
+          "durationMin": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 360,
+            "description": "Только для neyrokommenty: распределение доставки в минутах (10..360)",
+            "example": 30
+          },
+          "userContext": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 300,
+            "description": "Только для neyrokommenty: контекст поста для ИИ (15..300 символов)"
+          },
+          "streamerGender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "auto"
+            ],
+            "description": "Только для neyrokommenty: пол стримера (male — мужской, female — женский, auto — без явного указания)",
+            "example": "female"
+          }
+        }
+      },
+      "PublicTgServiceOrderParamsDto": {
+        "type": "object",
         "required": [
           "service",
           "link",
@@ -1915,7 +2276,7 @@
           },
           "delivered": {
             "type": "integer",
-            "description": "Количество уже доставленных единиц.",
+            "description": "Количество уже доставленных единиц",
             "example": 0
           },
           "providerStatus": {
@@ -1928,19 +2289,21 @@
               "failed",
               "unconfirmed"
             ],
-            "description": "Детальный статус выполнения у поставщика. unconfirmed — заказ принят, ожидается подтверждение."
+            "description": "Детальный статус выполнения у поставщика (unconfirmed — принят, ожидается подтверждение)",
+            "example": "in_progress"
           },
           "note": {
             "type": "string",
-            "description": "Необязательное примечание к заказу."
+            "description": "Необязательное примечание к заказу"
           },
           "durationMin": {
             "type": "integer",
-            "description": "Только для neyrokommenty: время доставки (10..360 мин)."
+            "description": "Только для neyrokommenty: время доставки (10..360 мин)",
+            "example": 30
           },
           "userContext": {
             "type": "string",
-            "description": "Только для neyrokommenty: контекст поста (15..300 символов)."
+            "description": "Только для neyrokommenty: контекст поста (15..300 символов)"
           },
           "streamerGender": {
             "type": "string",
@@ -1949,64 +2312,75 @@
               "female",
               "auto"
             ],
-            "description": "Только для neyrokommenty: пол стримера."
+            "description": "Только для neyrokommenty: пол стримера",
+            "example": "female"
           }
         }
       },
-      "CreateTgServiceOrderInput": {
+      "PublicTgServiceOrderDto": {
         "type": "object",
-        "description": "Заказ услуги Telegram (просмотры, подписчики, реакции, звёзды, нейрокомменты). Автонакрутка через API недоступна. Сумму считает сервер по тарифу и скидкам владельца ключа (source = PRICE_SOURCE_API).",
         "required": [
-          "service",
-          "link",
-          "quantity"
+          "id",
+          "platform",
+          "type",
+          "status",
+          "params",
+          "amount",
+          "createdAt",
+          "updatedAt"
         ],
         "properties": {
-          "service": {
+          "id": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 128,
-            "description": "Код услуги из GET /services (поле code).",
-            "example": "prosmotry-telegram"
+            "pattern": "^[0-9a-fA-F]{32}$",
+            "description": "Идентификатор заказа: 32 шестнадцатеричных символа без тире",
+            "example": "3f1a9c2e4b7d4a109c1e2b6f5a8d0e11"
           },
-          "link": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500,
-            "description": "Ссылка на пост, канал или @username (в зависимости от поля needs услуги).",
-            "example": "https://t.me/example/123"
-          },
-          "quantity": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Количество в пределах minQuantity..maxQuantity из GET /services.",
-            "example": 500
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500,
-            "description": "Произвольное примечание (необязательно)."
-          },
-          "durationMin": {
-            "type": "integer",
-            "minimum": 10,
-            "maximum": 360,
-            "description": "Только для neyrokommenty: распределение доставки в минутах (10..360)."
-          },
-          "userContext": {
-            "type": "string",
-            "minLength": 15,
-            "maxLength": 300,
-            "description": "Только для neyrokommenty: контекст поста для ИИ (15..300 символов)."
-          },
-          "streamerGender": {
+          "platform": {
             "type": "string",
             "enum": [
-              "male",
-              "female",
-              "auto"
+              "Telegram"
             ],
-            "description": "Только для neyrokommenty: пол стримера (male, female или auto)."
+            "example": "Telegram"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TgService"
+            ],
+            "description": "Тип заказа",
+            "example": "TgService"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Searching",
+              "Accepted",
+              "InProgress",
+              "Paused",
+              "Cancelled",
+              "Completed"
+            ],
+            "description": "Текущий статус заказа",
+            "example": "InProgress"
+          },
+          "params": {
+            "$ref": "#/components/schemas/PublicTgServiceOrderParamsDto"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Списанная сумма (строка-Decimal, рубли)",
+            "example": "12.50"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-31T00:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-31T00:00:00.000Z"
           }
         }
       }
